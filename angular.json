@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "projects": {
+    "loan-risk": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "client",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "client/main.ts",
+            "index": "client/index.html",
+              "assets": ["client/biz2x-logo.svg", "client/icons.svg"],
+            "tsConfig": "tsconfig.json",
+            "styles": [
+              "@angular/material/prebuilt-themes/azure-blue.css",
+              "client/styles.css"
+            ],
+            "outputPath": "dist/loan-risk"
+          },
+          "configurations": {
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "850kB",
+                  "maximumError": "1.1MB"
+                }
+              ],
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "loan-risk:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

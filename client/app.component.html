@@ -1,0 +1,347 @@
+<!-- Shared header. The @if alias exposes the active session only after sign-in succeeds. -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand"><img src="biz2x-logo.svg" alt="Biz2X"><span>{{ appTitle }}</span></div>
+    @if (session(); as active) {
+      <div class="session">
+        <span class="identity-avatar" aria-hidden="true">{{ initials(active.name) }}</span>
+        <div class="identity"><strong>{{ active.name }}</strong><small>{{ active.role === 'analyst' ? active.profileLabel : 'Borrower ' + active.profileLabel }}</small></div>
+        <button mat-stroked-button (click)="signOut()">Switch profile</button>
+      </div>
+    }
+  </div>
+</header>
+
+<main [class.profile-page]="!session()">
+  <!-- Session and sign-in errors appear here. Review errors stay next to the affected controls. -->
+  @if (error()) {
+    <div class="error request-error" role="alert">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#alert"/></svg>
+      <span>{{ error() }}</span>
+      @if (failedProfile()) { <button mat-stroked-button (click)="signIn(failedProfile())">Retry sign-in</button> }
+    </div>
+  }
+  <!-- Demo sign-in. Track cards by profile key so Angular can retain each card when its busy state changes. -->
+  @if (!session()) {
+    <section class="intro" aria-labelledby="profile-heading">
+      <p class="eyebrow">Demo sign-in</p>
+      <h1 id="profile-heading" tabindex="-1" #profileHeading>Who’s signing in?</h1>
+      <p class="muted">Choose a profile to open its workspace.</p>
+      <div class="profiles">
+        @for (profile of profiles; track profile.key) {
+          <button class="profile-card" type="button" [disabled]="busy()" [class.opening]="openingProfile() === profile.key"
+            [attr.aria-label]="'Sign in as ' + profile.label + ', ' + profile.name" (click)="signIn(profile.key)">
+            <span class="profile-avatar" [attr.data-tone]="profile.tone" aria-hidden="true">{{ profile.initials }}</span>
+            <strong>{{ profile.name }}</strong>
+            <span class="profile-label">{{ profile.label }}</span>
+            <small>{{ profile.description }}</small>
+            @if (openingProfile() === profile.key) {
+              <mat-spinner [diameter]="20" aria-label="Opening workspace"></mat-spinner>
+            } @else {
+              <span class="profile-entry" aria-hidden="true"><svg class="icon"><use href="icons.svg#arrow"/></svg></span>
+            }
+          </button>
+        }
+      </div>
+    </section>
+  }
+  <!-- Analyst workspace. Express returns assigned borrowers only. The severity filter narrows that list in the browser. -->
+  @if (portfolio(); as workspace) {
+    <section aria-labelledby="assigned-heading">
+      <div class="workspace-heading">
+        <div>
+          <p class="eyebrow">Credit monitoring</p>
+          <h1 id="assigned-heading" tabindex="-1" #workspaceHeading>Assigned borrowers</h1>
+          <p class="muted">{{ workspace.borrowers.length }} borrowers in your monitoring queue</p>
+        </div>
+        <div class="snapshot"><strong>30-day monitoring window</strong><span>As of {{ workspace.asOf + 'T00:00:00Z' | date:'MMM d, y':'UTC' }}</span></div>
+      </div>
+      <!-- Distribution bars use the full assigned count so filtering the queue does not change the denominator. -->
+      <section class="overview" aria-labelledby="distribution-heading">
+        <div class="section-title"><h2 id="distribution-heading" class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>Risk distribution</h2><button mat-button [disabled]="!filter()" (click)="filter.set(null)">Show all</button></div>
+        <div class="distribution">
+          @for (item of distribution(); track item.category) {
+            <button class="metric" type="button" [attr.data-level]="item.category" [attr.aria-pressed]="filter() === item.category" (click)="filter.set(filter() === item.category ? null : item.category)">
+              <span class="severity" [attr.data-level]="item.category"><svg class="icon" aria-hidden="true"><use [attr.href]="item.category === 'Low' ? 'icons.svg#shield' : 'icons.svg#alert'"/></svg>{{ item.category }}</span>
+              <strong>{{ item.count }}</strong>
+              <span class="bar-track" aria-hidden="true"><span class="bar-fill" [style.width.%]="workspace.borrowers.length ? item.count * 100 / workspace.borrowers.length : 0"></span></span>
+            </button>
+          }
+        </div>
+      </section>
+      <div class="table-container">
+        <div class="section-title queue-heading"><h2 class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#list"/></svg>Monitoring queue</h2><span class="muted" aria-live="polite">{{ visibleRows().length }} shown</span></div>
+        <div class="table-scroll">
+        <!-- Angular Material maps the column definitions to the keys in the component's columns array. -->
+        <table mat-table [dataSource]="visibleRows()" aria-label="Assigned borrowers by severity">
+          <ng-container matColumnDef="borrower">
+            <th mat-header-cell *matHeaderCellDef>Borrower</th>
+            <td mat-cell *matCellDef="let row">
+              <button type="button" class="borrower-control" [id]="'review-' + row.id"
+                [attr.aria-expanded]="detail()?.id === row.id" [attr.aria-controls]="detail()?.id === row.id ? 'borrower-detail' : null"
+                (click)="open(row.id)">
+                <span class="row-avatar" aria-hidden="true">{{ initials(row.name) }}</span>
+                <span class="borrower-label"><strong>{{ row.name }}</strong><small>{{ row.id }}</small></span>
+                <span class="chevron" aria-hidden="true"></span>
+              </button>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="category">
+            <th mat-header-cell *matHeaderCellDef>Severity</th>
+            <td mat-cell *matCellDef="let row"><span class="severity" [attr.data-level]="row.category">{{ row.category }}</span></td>
+          </ng-container>
+          <ng-container matColumnDef="score">
+            <th mat-header-cell *matHeaderCellDef>Score</th>
+            <td mat-cell *matCellDef="let row"><span class="table-score">{{ row.score }}</span><span class="score-max"> / 13</span></td>
+          </ng-container>
+          <ng-container matColumnDef="due">
+            <th mat-header-cell *matHeaderCellDef>Next EMI due</th>
+            <td mat-cell *matCellDef="let row"><time [attr.datetime]="row.nextDue">{{ row.nextDue + 'T00:00:00Z' | date:'MMM d, y':'UTC' }}</time></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns" [class.selected]="detail()?.id === row.id"></tr>
+          <tr *matNoDataRow><td class="empty" [attr.colspan]="columns.length">No assigned borrowers in this category.</td></tr>
+        </table>
+        </div>
+      </div>
+    </section>
+  }
+  <!-- The selected borrower can be loading, ready to review, or available to retry after a failed request. -->
+  @if (loadingDetail()) {
+    <div class="loading-review review-panel">
+      <mat-spinner [diameter]="25" [attr.aria-label]="'Loading borrower ' + selected()"></mat-spinner>
+      <div class="skeleton-lines" aria-hidden="true"><span></span><span></span></div>
+    </div>
+  } @else if (detailError()) {
+    <div class="error request-error" role="alert">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#alert"/></svg>
+      <span>{{ detailError() }}</span>
+      <button mat-stroked-button (click)="open(selected())">Retry review</button>
+    </div>
+  }
+  <!-- Analyst review. Score, severity, and recommended action come from the server assessment. -->
+  @if (detail(); as borrower) {
+    <section class="detail enter" id="borrower-detail" aria-labelledby="borrower-heading">
+      <div class="detail-heading">
+        <div>
+          <p class="eyebrow">Borrower review · {{ borrower.id }}</p>
+          <h2 id="borrower-heading" tabindex="-1" #detailHeading>{{ borrower.name }}</h2>
+          <span class="severity" [attr.data-level]="borrower.category">{{ borrower.category }}</span>
+          <span class="detail-score">{{ borrower.score }} of 13 points</span>
+        </div>
+        <button mat-stroked-button (click)="closeDetail()">Close review</button>
+      </div>
+      <div class="risk-callout" [attr.data-level]="borrower.category">
+        <svg class="icon" aria-hidden="true"><use [attr.href]="borrower.category === 'Low' ? 'icons.svg#shield' : 'icons.svg#alert'"/></svg>
+        <div>
+          <strong>{{ borrower.category === 'Critical' ? 'Critical alert · prioritize review' : borrower.category === 'High Risk' ? 'High-risk alert · review promptly' : borrower.category === 'Watchlist' ? 'Watchlist · review before the next installment' : 'Routine monitoring' }}</strong>
+          <p>
+            @if (borrower.gaps.length >= 3) { Several key records are missing. Verify the available history before deciding what to do. }
+            @else if (borrower.category === 'Critical' || borrower.category === 'High Risk') { Confirm the evidence and choose the appropriate follow-up. }
+            @else if (borrower.category === 'Watchlist') { Check the flagged signals and consider a reminder. }
+            @else { No follow-up alert is active for this assessment. }
+          </p>
+        </div>
+      </div>
+      <nav class="review-nav" aria-label="Borrower review sections">
+        <a href="#review-explanation"><svg class="icon" aria-hidden="true"><use href="icons.svg#info"/></svg>Explanation</a>
+        <a href="#review-actions"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Actions</a>
+        <a href="#review-evidence"><svg class="icon" aria-hidden="true"><use href="icons.svg#list"/></svg>Evidence</a>
+        <a href="#review-history"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>History</a>
+        <a href="#review-scenario"><svg class="icon" aria-hidden="true"><use href="icons.svg#flask"/></svg>Simulation</a>
+        <a href="#review-questions"><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg>Ask</a>
+      </nav>
+      <!-- Parse date-only fixture values as UTC so the displayed due date stays correct across time zones. -->
+      <dl class="loan-summary">
+        <div><dt>Original loan</dt><dd>{{ borrower.loanAmount | currency }}</dd></div>
+        <div><dt>Outstanding</dt><dd>{{ borrower.outstanding | currency }}</dd></div>
+        <div><dt>Monthly EMI</dt><dd>{{ borrower.emi | currency }}</dd></div>
+        <div><dt>Next EMI due</dt><dd>{{ borrower.nextDue + 'T00:00:00Z' | date:'MMM d, y':'UTC' }} @if (!borrower.nextPaymentInWindow) { <small>(outside the monitoring window)</small> }</dd></div>
+      </dl>
+      <!-- Explanations load independently. An unavailable provider can return recorded evidence through the fallback. -->
+      <section id="review-explanation" class="review-panel explanation-panel" tabindex="-1" aria-labelledby="explanation-heading">
+        <div class="section-title">
+          <h3 id="explanation-heading" class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#info"/></svg>Alert explanation</h3>
+          @if (explanation(); as response) {
+            <span class="source">{{ response.source === 'Gemini' ? 'Gemini-assisted' : 'Rules-based' }}</span>
+          }
+        </div>
+        @if (loadingExplanation()) {
+          <div class="loading-explanation">
+            <mat-spinner [diameter]="24" aria-label="Preparing alert explanation"></mat-spinner>
+            <div class="skeleton-lines" aria-hidden="true"><span></span><span></span></div>
+          </div>
+        } @else {
+          @if (explanation(); as response) {
+            <div class="explanation-content enter" aria-live="polite">
+              @if (response.introduction) {
+                <p><app-typewriter [text]="response.introduction" [enabled]="response.source === 'Gemini'"/></p>
+              }
+              @if (response.observations.length) {
+                <ul>
+                  @for (observation of response.observations; track observation) {
+                    <li><app-typewriter [text]="observation" [enabled]="response.source === 'Gemini'" [delay]="150 + $index * 115"/></li>
+                  }
+                </ul>
+              } @else { <p>{{ response.summary }}</p> }
+            </div>
+            @if (response.fallbackReason === 'provider-unavailable' && !explanationError()) {
+              <div class="request-error explanation-notice" role="status">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#info"/></svg>
+                <span>Gemini couldn’t provide an explanation for this request. Showing the recorded evidence.</span>
+                <button mat-stroked-button (click)="loadExplanation()">Retry Gemini</button>
+              </div>
+            }
+          }
+          @if (explanationError()) {
+            <div class="error request-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#alert"/></svg>
+              <span>{{ explanationError() }} Scoring evidence is available below.</span>
+              <button mat-stroked-button (click)="loadExplanation()">Retry explanation</button>
+            </div>
+          }
+        }
+      </section>
+      <!-- The checklist tracks review progress locally. Scoring evidence retains the points assigned by the risk engine. -->
+      <div class="review-grid">
+        <aside id="review-actions" class="action-panel" tabindex="-1" aria-labelledby="action-heading">
+          <h3 id="action-heading" class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#check"/></svg>Recommended action</h3>
+          <p class="action-summary">{{ borrower.action }}</p>
+          <div class="checklist-heading"><strong>Review checklist</strong><span aria-live="polite">{{ completedSteps().length }} of {{ borrower.actionSteps.length }} checked</span></div>
+          <ul class="action-checklist">
+            @for (step of borrower.actionSteps; track step) {
+              <li><label><input #stepCheckbox type="checkbox" [checked]="completedSteps().includes(step)" (change)="toggleStep(step, stepCheckbox.checked)"><span>{{ step }}</span></label></li>
+            }
+          </ul>
+          <small>Checklist resets when you close this review.</small>
+        </aside>
+        <section id="review-evidence" class="review-panel" tabindex="-1" aria-labelledby="evidence-heading">
+          <div class="section-title"><h3 id="evidence-heading" class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#list"/></svg>Scoring evidence</h3></div>
+          @if (orderedEvidence().length) {
+            <ul class="evidence-list">
+              @for (item of orderedEvidence(); track item.id) {
+                <li><span>{{ item.statement }}</span><strong class="points">+{{ item.points }} pts</strong></li>
+              }
+            </ul>
+          } @else { <p class="muted">No threshold breaches recorded.</p> }
+          @if (borrower.gaps.length) {
+            <div class="coverage"><h4>Coverage gaps</h4><ul>@for (gap of borrower.gaps; track gap) { <li>{{ gap }}</li> }</ul></div>
+          }
+        </section>
+      </div>
+      <div class="detail-grid analytics">
+        <mat-card id="review-history" tabindex="-1" appearance="outlined">
+          <mat-card-header><mat-card-title class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#chart"/></svg>Repayment history</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <p class="muted">Days past due by scheduled installment</p>
+            @if (borrower.repaymentTrend.length) {
+              <ul class="history-chart">
+                @for (item of borrower.repaymentTrend; track $index) {
+                  <li><time [attr.datetime]="item.due">{{ item.due + 'T00:00:00Z' | date:'MMM d':'UTC' }}</time><span class="bar-track" aria-hidden="true"><span class="bar-fill" [style.width.%]="item.daysPastDue * 100 / repaymentMax()"></span></span><strong>{{ item.daysPastDue }} days</strong></li>
+                }
+              </ul>
+            } @else { <p>No eligible installments are recorded for this snapshot.</p> }
+          </mat-card-content>
+        </mat-card>
+        <!-- The simulation result is a separate preview, so observed scores in the review and queue remain visible. -->
+        <mat-card id="review-scenario" tabindex="-1" appearance="outlined">
+          <mat-card-header><mat-card-title class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#flask"/></svg>What if the next EMI is missed?</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <p class="muted">Preview risk seven days after the due date with other signals held fixed.</p>
+            @if (borrower.nextPaymentInWindow) {
+              <button mat-stroked-button type="button" [disabled]="simulating()" (click)="simulate()">
+                <span class="button-content">@if (simulating()) { <mat-spinner [diameter]="16" aria-label="Running simulation"></mat-spinner> } {{ scenarioError() ? 'Retry simulation' : 'Simulate missed EMI' }}</span>
+              </button>
+            } @else { <p>The next EMI is outside the monitoring window.</p> }
+            <div aria-live="polite">
+              @if (scenarioError()) { <p class="error" role="alert">{{ scenarioError() }}</p> }
+              @if (scenario(); as simulation) {
+                <p class="simulation enter"><strong>{{ borrower.category }} ({{ borrower.score }}) → {{ simulation.category }} ({{ simulation.score }})</strong><br>As of {{ simulation.observationDate + 'T00:00:00Z' | date:'MMM d, y':'UTC' }} · Hypothetical</p>
+                <p>{{ simulation.action }}</p>
+              }
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <!-- Both quick prompts and the custom question submit against the currently selected borrower's assessment. -->
+      <section id="review-questions" class="ask-panel" tabindex="-1" aria-labelledby="ask-heading">
+      <h3 id="ask-heading" class="icon-title"><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg>Ask about this assessment</h3>
+      <div class="question-prompts">
+        <button mat-button [disabled]="asking()" (click)="question = 'What drove this risk rating?'; ask()">Risk drivers</button>
+        <button mat-button [disabled]="asking()" (click)="question = 'Where are the data gaps?'; ask()">Data gaps</button>
+        <button mat-button [disabled]="asking()" (click)="question = 'How should we follow up?'; ask()">Next steps</button>
+      </div>
+      <form class="question" (ngSubmit)="ask()">
+        <mat-form-field appearance="outline">
+          <mat-label>Ask about {{ borrower.id }}</mat-label>
+          <input matInput name="question" [(ngModel)]="question" [readonly]="asking()" maxlength="250" [placeholder]="'Why was borrower ' + borrower.id + ' flagged?'">
+        </mat-form-field>
+        <button type="submit" mat-flat-button [disabled]="asking() || !question.trim()">
+          <span class="button-content">@if (asking()) { <mat-spinner [diameter]="16" aria-label="Checking the evidence"></mat-spinner> } {{ questionError() ? 'Retry' : 'Ask' }}</span>
+        </button>
+      </form>
+      <div aria-live="polite">
+        @if (questionError()) { <p class="error" role="alert">{{ questionError() }}</p> }
+        @if (answer()) { <p class="answer enter">{{ answer() }}</p> }
+      </div>
+      </section>
+    </section>
+  }
+  <!-- Borrower self-service. This uses the session-scoped explanation response and separate general payment guidance. -->
+  @if (own(); as borrower) {
+    <section class="borrower-home enter" aria-labelledby="own-heading">
+      <header class="borrower-hero">
+        <div class="borrower-hero-icon" aria-hidden="true"><svg class="icon"><use href="icons.svg#receipt"/></svg></div>
+        <div>
+          <p class="eyebrow">Borrower workspace · {{ borrower.id }}</p>
+          <h1 id="own-heading" tabindex="-1" #workspaceHeading>Your repayment overview</h1>
+          <p class="muted">See what we noticed in your account activity and what you can do next.</p>
+        </div>
+      </header>
+      <div class="borrower-grid">
+        <section class="borrower-card" aria-labelledby="own-observations">
+          <h2 id="own-observations">What we noticed</h2>
+          @if (borrowerObservations().length) {
+            <ul class="borrower-observations">
+              @for (observation of borrowerObservations(); track $index) {
+                <li>
+                  <span class="borrower-topic-icon" aria-hidden="true"><svg class="icon"><use [attr.href]="'icons.svg#' + observation.icon"/></svg></span>
+                  <div><strong>{{ observation.label }}</strong><p><app-typewriter [text]="observation.text" [enabled]="borrower.explanation.source === 'Gemini'" [delay]="$index * 115"/></p></div>
+                </li>
+              }
+            </ul>
+          } @else { <p class="muted">{{ borrower.explanation.summary }}</p> }
+          <p class="borrower-source"><svg class="icon" aria-hidden="true"><use href="icons.svg#info"/></svg>
+            {{ borrower.explanation.source === 'Gemini' ? 'Gemini-assisted summary of recorded activity' : 'Summary based on recorded activity' }}
+          </p>
+          @if (loadingExplanation()) {
+            <div class="button-content" role="status">
+              <mat-spinner [diameter]="18" aria-hidden="true"></mat-spinner>
+              <small>Preparing assisted explanation</small>
+            </div>
+          } @else if (explanationError() || borrower.explanation.fallbackReason === 'provider-unavailable') {
+            <div class="request-error explanation-notice" [attr.role]="explanationError() ? 'alert' : 'status'">
+              <span>{{ explanationError() || 'The assisted summary is temporarily unavailable. Your recorded observations are shown above.' }}</span>
+              <button mat-stroked-button (click)="refreshOwnExplanation()">Retry explanation</button>
+            </div>
+          }
+        </section>
+        <section class="borrower-card borrower-help" aria-labelledby="borrower-help-heading">
+          <h2 id="borrower-help-heading">What you can do next</h2>
+          <details open>
+            <summary><svg class="icon" aria-hidden="true"><use href="icons.svg#calendar"/></svg><span>Review your payment schedule</span><svg class="icon disclosure-icon" aria-hidden="true"><use href="icons.svg#chevron"/></svg></summary>
+            <p>Check which payments cleared and confirm the amount and due date of your next payment in your loan statement or lender portal.</p>
+          </details>
+          <details>
+            <summary><svg class="icon" aria-hidden="true"><use href="icons.svg#phone"/></svg><span>Get help with a payment</span><svg class="icon disclosure-icon" aria-hidden="true"><use href="icons.svg#chevron"/></svg></summary>
+            <p>If you expect difficulty paying, contact your lender through its usual support channel to ask what options are available.</p>
+          </details>
+          <details>
+            <summary><svg class="icon" aria-hidden="true"><use href="icons.svg#chat"/></svg><span>Verify something unfamiliar</span><svg class="icon disclosure-icon" aria-hidden="true"><use href="icons.svg#chevron"/></svg></summary>
+            <p>Compare the dates and amounts with your statements. Ask your lender to verify any differences.</p>
+          </details>
+        </section>
+      </div>
+    </section>
+  }
+</main>

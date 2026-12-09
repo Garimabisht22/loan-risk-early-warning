@@ -1,0 +1,338 @@
+{
+  "asOf": "2026-06-30",
+  "borrowers": [
+    {
+      "id": "B123",
+      "name": "Asha Rao",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [
+        {
+          "due": "2026-04-10",
+          "paid": "2026-04-10"
+        },
+        {
+          "due": "2026-05-10",
+          "paid": "2026-05-15"
+        },
+        {
+          "due": "2026-06-10",
+          "paid": "2026-06-20"
+        }
+      ],
+      "balances": [
+        {
+          "date": "2026-05-25",
+          "amount": 2000
+        },
+        {
+          "date": "2026-06-25",
+          "amount": 1000
+        }
+      ],
+      "utilization": [
+        {
+          "date": "2026-05-25",
+          "percent": 55
+        },
+        {
+          "date": "2026-06-25",
+          "percent": 90
+        }
+      ],
+      "transactionCoverageStart": "2026-05-01",
+      "transactions": [
+        {
+          "date": "2026-05-20",
+          "kind": "income",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-20",
+          "kind": "income",
+          "amount": 1500
+        },
+        {
+          "date": "2026-06-11",
+          "kind": "failed_debit",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-12",
+          "kind": "failed_debit",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-13",
+          "kind": "failed_debit",
+          "amount": 500
+        }
+      ],
+      "partialPlan": {
+        "due": "2026-06-27",
+        "agreedAmount": 200,
+        "paidAmount": 0
+      }
+    },
+    {
+      "id": "B124",
+      "name": "Daniel Kim",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [
+        {
+          "due": "2026-04-10",
+          "paid": "2026-04-10"
+        },
+        {
+          "due": "2026-05-10",
+          "paid": "2026-05-15"
+        },
+        {
+          "due": "2026-06-10",
+          "paid": "2026-06-20"
+        }
+      ],
+      "balances": [
+        {
+          "date": "2026-05-25",
+          "amount": 2000
+        },
+        {
+          "date": "2026-06-25",
+          "amount": 1700
+        }
+      ],
+      "utilization": [
+        {
+          "date": "2026-05-25",
+          "percent": 55
+        },
+        {
+          "date": "2026-06-25",
+          "percent": 82
+        }
+      ],
+      "transactionCoverageStart": "2026-05-01",
+      "transactions": [
+        {
+          "date": "2026-05-20",
+          "kind": "income",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-20",
+          "kind": "income",
+          "amount": 2550
+        },
+        {
+          "date": "2026-06-11",
+          "kind": "failed_debit",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-12",
+          "kind": "failed_debit",
+          "amount": 500
+        }
+      ],
+      "partialPlan": null
+    },
+    {
+      "id": "B125",
+      "name": "Maya Shah",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [
+        {
+          "due": "2026-04-10",
+          "paid": "2026-04-10"
+        },
+        {
+          "due": "2026-05-10",
+          "paid": "2026-05-10"
+        },
+        {
+          "due": "2026-06-10",
+          "paid": "2026-06-10"
+        }
+      ],
+      "balances": [
+        {
+          "date": "2026-05-25",
+          "amount": 2000
+        },
+        {
+          "date": "2026-06-25",
+          "amount": 1900
+        }
+      ],
+      "utilization": [
+        {
+          "date": "2026-05-25",
+          "percent": 55
+        },
+        {
+          "date": "2026-06-25",
+          "percent": 79
+        }
+      ],
+      "transactionCoverageStart": "2026-05-01",
+      "transactions": [
+        {
+          "date": "2026-05-20",
+          "kind": "income",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-20",
+          "kind": "income",
+          "amount": 2850
+        }
+      ],
+      "partialPlan": null
+    },
+    {
+      "id": "B126",
+      "name": "Luis Rivera",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [
+        {
+          "due": "2026-04-10",
+          "paid": "2026-04-10"
+        },
+        {
+          "due": "2026-05-10",
+          "paid": "2026-05-10"
+        },
+        {
+          "due": "2026-06-10",
+          "paid": "2026-06-10"
+        }
+      ],
+      "balances": [
+        {
+          "date": "2026-05-25",
+          "amount": 2000
+        },
+        {
+          "date": "2026-06-25",
+          "amount": 2000
+        }
+      ],
+      "utilization": [
+        {
+          "date": "2026-05-25",
+          "percent": 55
+        },
+        {
+          "date": "2026-06-25",
+          "percent": 55
+        }
+      ],
+      "transactionCoverageStart": "2026-05-01",
+      "transactions": [
+        {
+          "date": "2026-05-20",
+          "kind": "income",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-20",
+          "kind": "income",
+          "amount": 3000
+        }
+      ],
+      "partialPlan": null
+    },
+    {
+      "id": "B127",
+      "name": "Sam Patel",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [],
+      "balances": [],
+      "utilization": [],
+      "transactionCoverageStart": null,
+      "transactions": [],
+      "partialPlan": null
+    },
+    {
+      "id": "B128",
+      "name": "Nina Chen",
+      "loanAmount": 12000,
+      "emi": 500,
+      "outstanding": 9500,
+      "nextDue": "2026-07-10",
+      "repayments": [
+        {
+          "due": "2026-04-10",
+          "paid": "2026-04-10"
+        },
+        {
+          "due": "2026-05-10",
+          "paid": "2026-05-15"
+        },
+        {
+          "due": "2026-06-10",
+          "paid": "2026-06-20"
+        }
+      ],
+      "balances": [
+        {
+          "date": "2026-05-25",
+          "amount": 2000
+        },
+        {
+          "date": "2026-06-25",
+          "amount": 1200
+        }
+      ],
+      "utilization": [
+        {
+          "date": "2026-05-25",
+          "percent": 55
+        },
+        {
+          "date": "2026-06-25",
+          "percent": 89
+        }
+      ],
+      "transactionCoverageStart": "2026-05-01",
+      "transactions": [
+        {
+          "date": "2026-05-20",
+          "kind": "income",
+          "amount": 3000
+        },
+        {
+          "date": "2026-06-20",
+          "kind": "income",
+          "amount": 1950
+        },
+        {
+          "date": "2026-06-11",
+          "kind": "failed_debit",
+          "amount": 500
+        },
+        {
+          "date": "2026-06-12",
+          "kind": "failed_debit",
+          "amount": 500
+        }
+      ],
+      "partialPlan": null
+    }
+  ]
+}
